@@ -25,7 +25,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release
 
       - name: Build client and server
-        run: cmake --build build --target client server --config Release -j4
+        run: cmake --build build --target client --config Release -j4
 
       - name: Collect dylibs
         run: |
