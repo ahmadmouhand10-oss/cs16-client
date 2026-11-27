@@ -19,10 +19,12 @@ jobs:
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
-            -DCMAKE_BUILD_TYPE=Release
+            -DCMAKE_BUILD_TYPE=Release \
+            -DUSE_FREETYPE=OFF \
+            -DMAINUI_USE_FREETYPE=OFF
 
-      - name: Build
-        run: cmake --build build --config Release -j4
+      - name: Build client and server
+        run: cmake --build build --target client server --config Release -j4
 
       - name: Collect dylibs
         run: |
