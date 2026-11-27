@@ -13,15 +13,16 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Disable mainui_cpp in CMakeLists
+        run: sed -i '' '/mainui_cpp/d' CMakeLists.txt
+
       - name: Configure CMake for iOS
         run: |
           cmake -B build \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DUSE_FREETYPE=OFF \
-            -DMAINUI_USE_FREETYPE=OFF
+            -DCMAKE_BUILD_TYPE=Release
 
       - name: Build client and server
         run: cmake --build build --target client server --config Release -j4
