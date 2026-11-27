@@ -1,4 +1,4 @@
-name: Build cs16-client for iOS
+name: Build Velaron cs16-client for iOS
 
 on:
   workflow_dispatch:
@@ -13,16 +13,15 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Disable mainui_cpp in CMakeLists
-        run: sed -i '' '/mainui_cpp/d' CMakeLists.txt
-
       - name: Configure CMake for iOS
         run: |
           cmake -B build \
             -DCMAKE_SYSTEM_NAME=iOS \
             -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
-            -DCMAKE_BUILD_TYPE=Release
+            -DCMAKE_BUILD_TYPE=Release \
+            -DNO_MAINUI=ON \
+            -DUSE_FREETYPE=OFF
 
       - name: Build client and server
         run: cmake --build build --target client server --config Release -j4
