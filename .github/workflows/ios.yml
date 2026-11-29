@@ -1,58 +1,68 @@
-name: Build CS16Client for iOS
+name: Build CS16Client iOS
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-  pull_request:
 
 jobs:
   build-ios:
-    name: Build iOS ARM64
     runs-on: macos-15
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Select Xcode
-        run: |
-          xcode-select -p
-          xcodebuild -version
-
       - name: Install dependencies
         run: |
-          brew update
           brew install cmake ninja
 
-      - name: Configure iOS build
+      - name: Build FreeType for iOS
+        run: |
+          git clone --depth 1 --branch VER-2-13-3 \
+            https://github.com/freetype/freetype.git freetype-src
+
+          cmake -S freetype-src -B freetype-build -G Ninja \
+            -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DFT_DISABLE_ZLIB=TRUE \
+            -DFT_DISABLE_BZIP2=TRUE \
+            -DFT_DISABLE_PNG=TRUE \
+            -DFT_DISABLE_HARFBUZZ=TRUE \
+            -DCMAKE_INSTALL_PREFIX=$RUNNER_TEMP/freetype-ios
+
+          cmake --build freetype-build --parallel 2
+          cmake --install freetype-build
+
+      - name: Configure CS16Client
         run: |
           cmake -S . -B build-ios -G Ninja \
             -DCMAKE_SYSTEM_NAME=iOS \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY
+            -DFREETYPE_INCLUDE_DIR_ft2build=$RUNNER_TEMP/freetype-ios/include/freetype2 \
+            -DFREETYPE_INCLUDE_DIR_freetype2=$RUNNER_TEMP/freetype-ios/include/freetype2 \
+            -DFREETYPE_LIBRARY=$RUNNER_TEMP/freetype-ios/lib/libfreetype.a
 
-      - name: Build
+      - name: Build CS16Client
         run: |
           cmake --build build-ios --config Release --parallel 2
 
-      - name: Collect build files
+      - name: Install
         run: |
-          mkdir -p artifacts
-          find build-ios -type f \( \
-            -name "*.dylib" -o \
-            -name "*.a" -o \
-            -name "*.framework" \
-          \) -exec cp -R {} artifacts/ \;
+          cmake --install build-ios --prefix "$PWD/ios-output"
 
-      - name: Upload iOS artifacts
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: CS16Client-iOS-ARM64
-          path: artifacts/
+          path: ios-output/
           if-no-files-found: error
